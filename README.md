@@ -11,7 +11,8 @@ Flask ve SQLite tabanlı web uygulaması.
 - Personele hasta geliş / randevu saati için WhatsApp (`wa.me`) bildirim kaydı ve yönlendirmesi
 - Personel, nöbet ve hareket kayıtları için CSV dışa aktarma
 
-## Çalıştırma
-```bash
-pip install -r requirements.txt
-python app.py
+hastane_personel_takip/
+├── app.py
+├── hastane_takip.db
+└── templates/
+    └── index.html

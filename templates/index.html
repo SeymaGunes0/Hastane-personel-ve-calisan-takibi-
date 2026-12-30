@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOSPION — Hastane Personel ve Çalışan Takip Sistemi</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --navy: #142B4A;
+      --navy-2: #1E3A5F;
+      --teal: #18B6A4;
+      --teal-soft: #E5F7F4;
+      --bg: #F4F7FB;
+      --surface: #FFFFFF;
+      --surface-2: #F8FAFC;
+      --text: #243247;
+      --muted: #7B8798;
+      --border: #E5EAF0;
+      --danger: #dc2626;
+      --radius: 16px;
+      --shadow: 0 10px 28px -14px rgba(20, 43, 74, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); transition: background 0.25s ease; }
+    .logo-mark { display: inline-flex; align-items: center; gap: 10px; }
+    .logo-badge {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--teal), #0f766e);
+      color: #fff; font-weight: 800; font-size: 16px;
+      display: inline-flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.18);
+    }
+    .logo-text { font-size: 20px; font-weight: 800; letter-spacing: 0.06em; color: #fff; }
+    .auth-screen { min-height: 100vh; display: grid; grid-template-columns: 1.15fr 0.85fr; background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 55%, var(--teal) 100%); color: #fff; }
+    .auth-brand { padding: 52px; display: flex; flex-direction: column; justify-content: space-between; }
+    .auth-panel { display: flex; align-items: center; justify-content: center; padding: 28px; }
+    .auth-card { width: 100%; max-width: 420px; background: var(--surface); color: var(--text); border-radius: 22px; padding: 32px; box-shadow: 0 24px 60px rgba(0,0,0,0.28); }
+    .app-layout { display: none; min-height: 100vh; }
+    .app-layout.active { display: flex; }
+    .sidebar { width: 260px; flex-shrink: 0; background: var(--navy); color: #cbd5e1; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 40; transition: background 0.25s ease; }
+    .sidebar-nav { padding: 12px; overflow-y: auto; flex: 1; }
+    .nav-btn { width: 100%; border: none; background: transparent; color: #cbd5e1; padding: 10px 12px; border-radius: 11px; display: flex; align-items: center; gap: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer; text-align: left; margin-bottom: 3px; }
+    .nav-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .nav-btn.active { background: rgba(255,255,255,0.16); color: #fff; box-shadow: inset 3px 0 0 var(--teal); }
+    .side-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.12); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .main-area { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar { position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.95); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .content { padding: 24px; max-width: 1440px; width: 100%; margin: 0 auto; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+    .kpi-num { font-size: 28px; font-weight: 800; color: var(--navy); margin: 6px 0; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 18px; margin-bottom: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 18px; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .toolbar > * { flex: 1 1 180px; }
+    input, select, textarea { width: 100%; border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px; font-size: 13.5px; font-family: inherit; background: var(--surface); color: var(--text); }
+    .btn { border: 1px solid var(--border); background: var(--surface); color: var(--navy); padding: 9px 14px; border-radius: 11px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+    .btn:hover { background: var(--surface-2); }
+    .btn-primary { background: var(--navy-2); border-color: var(--navy-2); color: #fff; }
+    .btn-teal { background: var(--teal); border-color: var(--teal); color: #fff; }
+    .btn-wa { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; display: inline-block; }
+    .b-green { background: #dcfce7; color: #166534; }
+    .b-amber { background: #fef3c7; color: #b45309; }
+    .b-red { background: #fee2e2; color: #991b1b; }
+    .b-blue { background: var(--teal-soft); color: var(--navy); }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 640px; }
+    th, td { padding: 11px 13px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+    .cal-cell { min-height: 100px; border: 1px solid var(--border); border-radius: 12px; padding: 8px; background: var(--surface); }
+    .cal-ev { font-size: 11px; font-weight: 700; padding: 3px 6px; border-radius: 6px; margin-top: 4px; background: var(--teal-soft); color: var(--navy); }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 18px; }
+    .theme-option { border: 2px solid var(--border); border-radius: 14px; padding: 12px; cursor: pointer; background: var(--surface); }
+    .theme-option.selected { border-color: var(--navy); box-shadow: 0 0 0 3px var(--teal-soft); }
+    .theme-swatches { display: flex; gap: 6px; margin-bottom: 8px; }
+    .theme-swatches span { width: 24px; height: 24px; border-radius: 8px; display: inline-block; border: 1px solid rgba(0,0,0,0.08); }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(20,43,74,0.52); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 80; }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 540px; background: var(--surface); border-radius: 20px; padding: 22px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .admin-only.hidden { display: none !important; }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: var(--navy); color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 700; font-size: 13px; opacity: 0; transition: 0.2s; z-index: 120; pointer-events: none; }
+    .toast.show { opacity: 1; }
+    .mobile-btn { display: none; }
+    @media print { .sidebar, .topbar, .btn, .mobile-btn { display: none !important; } .content { padding: 0; } }
+    @media (max-width: 960px) { .auth-screen { grid-template-columns: 1fr; } .mobile-btn { display: inline-flex; } .sidebar { position: fixed; left: 0; top: 0; transform: translateX(-100%); } .sidebar.mobile-open { transform: translateX(0); } }
+  </style>
+</head>
+<body>
+  <section id="authScreen" class="auth-screen">
+    <div class="auth-brand">
+      <div class="logo-mark"><span class="logo-badge">H</span><span class="logo-text">HOSPION</span></div>
+      <div>
+        <h1 style="font-size:clamp(28px,3.5vw,44px);margin:0 0 12px;">Sağlık Kadrolarını Tek Merkezden Yönetin</h1>
+        <p style="opacity:.88;max-width:520px;line-height:1.6;">Vardiya, izin, puantaj, bildirim ve WhatsApp bilgilendirme akışı.</p>
+      </div>
+      <div style="font-size:12.5px;opacity:.8;">Demo hesaplar: <b>admin / 1234</b> • <b>staff / 1234</b></div>
+    </div>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <h2 style="margin:0 0 6px;color:var(--navy);">Giriş Yap</h2>
+        <div id="authErr" style="display:none;background:#fee2e2;color:#991b1b;padding:10px;border-radius:10px;margin-bottom:12px;font-size:13px;font-weight:600;"></div>
+        <form onsubmit="handleLogin(event)">
+          <div style="margin-bottom:12px;"><label style="font-size:12px;font-weight:700;">Kullanıcı Adı</label><input id="loginUser" required /></div>
+          <div style="margin-bottom:16px;"><label style="font-size:12px;font-weight:700;">Şifre</label><input id="loginPass" type="password" required /></div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;" type="submit">Giriş Yap</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <div id="appLayout" class="app-layout">
+    <aside id="sidebar" class="sidebar">
+      <div style="padding:18px;border-bottom:1px solid rgba(255,255,255,0.12);">
+        <div class="logo-mark"><span class="logo-badge">H</span><span class="logo-text">HOSPION</span></div>
+      </div>
+      <nav class="sidebar-nav">
+        <button class="nav-btn active" data-p="dashboard" onclick="go('dashboard')">📊 Gösterge Paneli</button>
+        <button class="nav-btn admin-only" data-p="staff" onclick="go('staff')">🩺 Personel Yönetimi</button>
+        <button class="nav-btn admin-only" data-p="departments" onclick="go('departments')">🏥 Departmanlar</button>
+        <button class="nav-btn" data-p="shifts" onclick="go('shifts')">🕒 Vardiya Yönetimi</button>
+        <button class="nav-btn" data-p="calendar" onclick="go('calendar')">📅 Takvim</button>
+        <button class="nav-btn" data-p="leaves" onclick="go('leaves')">🌿 İzin Yönetimi</button>
+        <button class="nav-btn" data-p="attendance" onclick="go('attendance')">⏱️ Puantaj ve Devam</button>
+        <button class="nav-btn admin-only" data-p="whatsapp" onclick="go('whatsapp')">💬 WhatsApp Mesaj</button>
+        <button class="nav-btn" data-p="reports" onclick="go('reports')">📈 Raporlar</button>
+        <button class="nav-btn" data-p="notifications" onclick="go('notifications')">🔔 Bildirimler</button>
+        <button class="nav-btn" data-p="profile" onclick="go('profile')">👤 Profilim</button>
+        <button class="nav-btn admin-only" data-p="users" onclick="go('users')">🛡️ Kullanıcı Yönetimi</button>
+        <button class="nav-btn admin-only" data-p="settings" onclick="go('settings')">⚙️ Ayarlar</button>
+      </nav>
+      <div class="side-footer">
+        <div style="font-size:12px;"><div id="sideUser" style="color:#fff;font-weight:700;">-</div><div id="sideRole" style="opacity:.75;">-</div></div>
+        <button class="btn btn-sm" onclick="handleLogout()">Çıkış</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button class="btn btn-sm mobile-btn" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">☰</button>
+          <div><strong id="topTitle" style="font-size:17px;color:var(--navy);">Gösterge Paneli</strong><div id="topDate" style="font-size:12px;color:var(--muted);"></div></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-wa btn-sm admin-only" onclick="go('whatsapp')">💬 WhatsApp</button>
+          <button class="btn btn-sm" onclick="go('notifications')">🔔 <span id="unreadCount">0</span></button>
+          <button class="btn btn-teal btn-sm" onclick="go('profile')">Profilim</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section id="page-dashboard" class="page active">
+          <div class="kpi-grid" id="kpis"></div>
+          <div class="grid-2">
+            <div class="card"><strong>Departmanlara Göre Personel</strong><canvas id="cDept" height="165"></canvas></div>
+            <div class="card"><strong>Vardiya Dağılımı</strong><canvas id="cShift" height="165"></canvas></div>
+            <div class="card"><strong>İzin Talepleri Durumu</strong><canvas id="cLeave" height="165"></canvas></div>
+            <div class="card"><strong>Devam / Puantaj Durumu</strong><canvas id="cAtt" height="165"></canvas></div>
+          </div>
+        </section>
+
+        <section id="page-staff" class="page">
+          <div class="card">
+            <div class="card-head"><strong>Personel Yönetimi</strong><button class="btn btn-primary btn-sm" onclick="openModal('staffModal')">+ Personel Ekle</button></div>
+            <div class="toolbar"><input id="stSearch" type="search" placeholder="Ad veya sicil ara..." oninput="renderStaff()" /><select id="stDeptFilter" onchange="renderStaff()"><option value="Tümü">Tüm Departmanlar</option></select></div>
+            <div class="table-wrap"><table><thead><tr><th>Ad Soyad</th><th>Sicil</th><th>Unvan</th><th>Departman</th><th>Telefon</th><th>Uygunluk</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="staffBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-departments" class="page">
+          <div class="card">
+            <div class="card-head"><strong>Departmanlar</strong><button class="btn btn-primary btn-sm" onclick="openModal('deptModal')">+ Departman Ekle</button></div>
+            <div class="grid-3" id="deptCards"></div>
+          </div>
+        </section>
+
+        <section id="page-shifts" class="page">
+          <div class="card">
+            <div class="card-head"><strong>Vardiya Yönetimi</strong><button class="btn btn-primary btn-sm admin-only" onclick="openModal('shiftModal')">+ Vardiya Ekle</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Personel</th><th>Departman</th><th>Tip</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="shiftsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-calendar" class="page">
+          <div class="card">
+            <div class="card-head"><strong id="calTitle">Aralık 2026</strong><div><button class="btn btn-sm" onclick="shiftMonth(-1)">←</button> <button class="btn btn-sm" onclick="shiftMonth(1)">→</button></div></div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+        </section>
+
+        <section id="page-leaves" class="page">
+          <div class="card">
+            <div class="card-head"><strong>İzin Yönetimi</strong><button class="btn btn-teal btn-sm" onclick="openModal('leaveModal')">+ İzin Talebi</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Personel</th><th>Tür</th><th>Tarih</th><th>Durum</th><th>İşlem</th></tr></thead><tbody id="leavesBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-attendance" class="page">
+          <div class="card">
+            <strong>Puantaj ve Devam Takibi</strong>
+            <form class="form-grid admin-only" onsubmit="saveAttendance(event)" style="margin:12px 0;">
+              <select id="attStaff" required></select>
+              <input id="attPeriod" value="2026-12" required />
+              <select id="attStatus"><option>Geldi</option><option>Geç geldi</option><option>İzinli</option><option>Raporlu</option><option>Gelmedi</option></select>
+              <input id="attActual" type="number" step="0.5" value="160" required />
+              <button class="btn btn-primary btn-sm" type="submit">Kaydet</button>
+            </form>
+            <div class="table-wrap"><table><thead><tr><th>Personel</th><th>Dönem</th><th>Devam</th><th>Saat</th><th>Fazla Mesai</th><th>İşlem</th></tr></thead><tbody id="attBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-whatsapp" class="page">
+          <div class="card">
+            <strong>WhatsApp Mesaj Gönder ve Kaydet</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;">
+              <button class="btn btn-sm" type="button" onclick="applyWaTemplate('shift')">Vardiya Hatırlatma</button>
+              <button class="btn btn-sm" type="button" onclick="applyWaTemplate('urgent')">Acil Çağrı</button>
+              <button class="btn btn-sm" type="button" onclick="applyWaTemplate('leave')">İzin Bilgilendirme</button>
+            </div>
+            <form class="form-grid" onsubmit="sendWhatsApp(event)">
+              <select id="waStaff" onchange="fillWaPhone()" required></select>
+              <input id="waPhone" placeholder="Telefon (örn: 0555 111 22 33)" />
+              <input id="waPatient" placeholder="Hasta / Konu (örn: Triyaj Acil)" required />
+              <input id="waTime" type="datetime-local" required />
+              <textarea id="waMsg" rows="3" style="grid-column:1/-1;" placeholder="Gönderilecek mesaj metni..." required></textarea>
+              <button class="btn btn-wa" type="submit">💬 WhatsApp Bağlantısı Oluştur ve Aç</button>
+            </form>
+            <div id="waLastLink" style="margin-top:12px;"></div>
+          </div>
+          <div class="card">
+            <strong>Gönderilen WhatsApp Kayıtları</strong>
+            <div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Tarih</th><th>Personel</th><th>Telefon</th><th>Konu</th><th>Bağlantı</th></tr></thead><tbody id="waBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-reports" class="page">
+          <div class="card">
+            <div class="card-head">
+              <strong>Raporlar ve Hareket Logları</strong>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <a class="btn btn-sm" href="/api/export/personel?format=csv">Personel CSV</a>
+                <a class="btn btn-sm" href="/api/export/vardiya?format=excel">Vardiya Excel</a>
+                <a class="btn btn-sm" href="/api/export/izin?format=excel">İzin Excel</a>
+                <a class="btn btn-teal btn-sm" href="/api/export/puantaj?format=excel">Puantaj Excel</a>
+                <button class="btn btn-primary btn-sm" onclick="window.print()">Yazdır</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Zaman</th><th>Kategori</th><th>Açıklama</th></tr></thead><tbody id="logsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-notifications" class="page">
+          <div class="card admin-only">
+            <strong>Yeni Duyuru / Bildirim Yayınla</strong>
+            <form class="form-grid" onsubmit="addAnnouncement(event)" style="margin-top:10px;">
+              <input id="annTitle" placeholder="Başlık *" required />
+              <select id="annRole"><option>Tümü</option><option>Admin</option><option>Staff</option></select>
+              <input id="annMsg" placeholder="Duyuru içeriği *" style="grid-column:1/-1;" required />
+              <button class="btn btn-primary btn-sm" type="submit">Yayınla</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><strong>Bildirim Akışı (Vardiya, İzin, Personel, WhatsApp)</strong><button class="btn btn-sm" onclick="markRead()">Tümünü Okundu Yap</button></div>
+            <div id="notifList"></div>
+          </div>
+        </section>
+
+        <section id="page-profile" class="page">
+          <div class="card">
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:14px;">
+                <div id="profAvatar" style="width:58px;height:58px;border-radius:16px;background:var(--navy-2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;">HP</div>
+                <div>
+                  <strong id="profName" style="font-size:19px;color:var(--navy);display:block;">-</strong>
+                  <div id="profMeta" style="font-size:13px;color:var(--muted);">-</div>
+                </div>
+              </div>
+              <div id="profBadges" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="kpi-grid" id="profKpis" style="margin-top:16px;margin-bottom:0;"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <strong>İletişim ve Profil Bilgileri</strong>
+              <form class="form-grid" onsubmit="saveProfile(event)" style="margin-top:12px;">
+                <input id="profFullName" placeholder="Ad Soyad *" required />
+                <input id="profPhone" placeholder="Telefon" />
+                <input id="profEmail" type="email" placeholder="E-posta" />
+                <input id="profLoc" placeholder="Görev / Konum Bölgesi" />
+                <button class="btn btn-teal btn-sm" type="submit">Bilgileri Kaydet</button>
+              </form>
+            </div>
+            <div class="card">
+              <strong>Şifre Değiştir</strong>
+              <form class="form-grid" onsubmit="changePassword(event)" style="margin-top:12px;">
+                <input id="oldPw" type="password" placeholder="Mevcut şifre" required />
+                <input id="newPw" type="password" placeholder="Yeni şifre (en az 4 karakter)" required />
+                <button class="btn btn-primary btn-sm" type="submit">Şifreyi Güncelle</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <strong>Vardiyalarım</strong>
+              <div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Tip</th><th>Başlangıç</th><th>Bitiş</th><th>Durum</th></tr></thead><tbody id="profShiftsBody"></tbody></table></div>
+            </div>
+            <div class="card">
+              <strong>İzin ve Puantaj Geçmişim</strong>
+              <div class="table-wrap" style="margin-top:10px;"><table><thead><tr><th>Tür / Dönem</th><th>Detay</th><th>Durum</th></tr></thead><tbody id="profHistoryBody"></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="page-users" class="page">
+          <div class="card">
+            <div class="card-head"><strong>Kullanıcı Yönetimi</strong><button class="btn btn-primary btn-sm" onclick="openModal('userModal')">+ Kullanıcı Ekle</button></div>
+            <div class="table-wrap"><table><thead><tr><th>Kullanıcı</th><th>Ad Soyad</th><th>Rol</th><th>Son Giriş</th><th>Durum</th><th>İşlemler</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="page-settings" class="page">
+          <div class="card">
+            <strong>Sistem, Bildirim ve Tema Ayarları</strong>
+            <form onsubmit="saveSettings(event)" style="margin-top:12px;">
+              <div class="form-grid">
+                <div><label style="font-size:12px;font-weight:700;">Hastane Adı</label><input id="setHospital" required /></div>
+                <div><label style="font-size:12px;font-weight:700;">Sistem Adı</label><input id="setSystem" required /></div>
+              </div>
+              <div style="margin-top:16px;font-size:13px;font-weight:700;">Tema Rengi Seçimi</div>
+              <div class="theme-grid" id="themeGrid"></div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;font-size:13px;">
+                <label><input id="setNotifShift" type="checkbox" style="width:auto;" /> Vardiya bildirimleri</label>
+                <label><input id="setNotifLeave" type="checkbox" style="width:auto;" /> İzin bildirimleri</label>
+                <label><input id="setNotifWa" type="checkbox" style="width:auto;" /> WhatsApp bildirimleri</label>
+              </div>
+              <button class="btn btn-primary" type="submit">Ayarları Kaydet</button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Pencereler -->
+  <div id="staffModal" class="modal-backdrop" onclick="bgClose(event,'staffModal')"><div class="modal"><h3>Personel Ekle</h3><form onsubmit="addStaff(event)" class="form-grid"><input id="stCode" placeholder="Sicil No *" required /><input id="stName" placeholder="Ad Soyad *" required /><input id="stTitle" value="Doktor" required /><select id="stDept"></select><input id="stPhone" placeholder="Telefon" /><button class="btn btn-primary" type="submit">Kaydet</button></form></div></div>
+  <div id="editStaffModal" class="modal-backdrop" onclick="bgClose(event,'editStaffModal')"><div class="modal"><h3>Personel Düzenle</h3><form onsubmit="updateStaff(event)" class="form-grid"><input id="edStaffId" type="hidden" /><input id="edStaffName" placeholder="Ad Soyad *" required /><input id="edStaffTitle" placeholder="Unvan *" required /><select id="edStaffDept"></select><input id="edStaffPhone" placeholder="Telefon" /><select id="edStaffAvail"><option>Müsait</option><option>Nöbette</option><option>İzinde</option><option>Acil Müdahale</option></select><button class="btn btn-primary" type="submit">Güncelle</button></form></div></div>
+  <div id="deptModal" class="modal-backdrop" onclick="bgClose(event,'deptModal')"><div class="modal"><h3>Departman Ekle</h3><form onsubmit="addDept(event)" class="form-grid"><input id="dpName" placeholder="Ad *" required /><input id="dpLead" placeholder="Sorumlu" /><input id="dpTarget" type="number" value="6" /><button class="btn btn-primary" type="submit">Kaydet</button></form></div></div>
+  <div id="shiftModal" class="modal-backdrop" onclick="bgClose(event,'shiftModal')"><div class="modal"><h3>Vardiya Ekle</h3><form onsubmit="addShift(event)" class="form-grid"><select id="shStaff"></select><select id="shType"><option>Sabah</option><option>Akşam</option><option>Gece</option><option>Nöbet</option><option>Gündüz</option></select><input id="shStart" type="datetime-local" required /><input id="shEnd" type="datetime-local" required /><button class="btn btn-primary" type="submit">Kaydet</button></form></div></div>
+  <div id="leaveModal" class="modal-backdrop" onclick="bgClose(event,'leaveModal')"><div class="modal"><h3>İzin Talebi</h3><form onsubmit="addLeave(event)" class="form-grid"><select id="lvStaff"></select><select id="lvType"><option>Yıllık izin</option><option>Mazeret izni</option><option>Raporlu izin</option><option>Ücretsiz izin</option></select><input id="lvStart" type="date" required /><input id="lvEnd" type="date" required /><button class="btn btn-teal" type="submit">Gönder</button></form></div></div>
+  <div id="userModal" class="modal-backdrop" onclick="bgClose(event,'userModal')"><div class="modal"><h3>Kullanıcı Ekle</h3><form onsubmit="addUser(event)" class="form-grid"><input id="usUser" placeholder="Kullanıcı adı *" required /><input id="usPass" type="password" placeholder="Şifre *" required /><input id="usName" placeholder="Ad Soyad *" required /><select id="usRole"><option>Admin</option><option>Staff</option></select><button class="btn btn-primary" type="submit">Kaydet</button></form></div></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PAGE_TITLES = {
+      dashboard: "Gösterge Paneli",
+      staff: "Personel Yönetimi",
+      departments: "Departmanlar",
+      shifts: "Vardiya Yönetimi",
+      calendar: "Takvim",
+      leaves: "İzin Yönetimi",
+      attendance: "Puantaj ve Devam",
+      whatsapp: "WhatsApp Mesaj",
+      reports: "Raporlar",
+      notifications: "Bildirimler",
+      profile: "Profilim",
+      users: "Kullanıcı Yönetimi",
+      settings: "Ayarlar",
+    };
+    const STATE = { data: null, csrf: "", theme: "healthtech", cal: new Date(2026, 11, 1), charts: {} };
+    const toast = (m) => { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("show"); setTimeout(() => e.classList.remove("show"), 2600); };
+    const openModal = (id) => document.getElementById(id).classList.add("open");
+    const closeModal = (id) => document.getElementById(id).classList.remove("open");
+    const bgClose = (e, id) => { if (e.target.id === id) closeModal(id); };
+    const badge = (t) => `<span class="badge ${["Onaylandı","Müsait","Geldi","Aktif","Tamamlandı"].includes(t)?"b-green":["Beklemede","Nöbette","Geç geldi","Planlandı"].includes(t)?"b-amber":["Reddedildi","İptal","Gelmedi","Pasif"].includes(t)?"b-red":"b-blue"}">${t}</span>`;
+
+    function applyTheme(t) {
+      if (!t) return;
+      document.documentElement.style.setProperty("--navy", t.navy);
+      document.documentElement.style.setProperty("--navy-2", t.navy_2);
+      document.documentElement.style.setProperty("--teal", t.teal);
+      document.documentElement.style.setProperty("--teal-soft", t.teal_soft);
+      document.documentElement.style.setProperty("--bg", t.bg);
+    }
+
+    async function api(url, opts = {}) {
+      const headers = { ...(opts.headers || {}) };
+      if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      if (opts.method && opts.method !== "GET" && STATE.csrf) headers["X-CSRF-Token"] = STATE.csrf;
+      const res = await fetch(url, { credentials: "same-origin", ...opts, headers });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) { showAuth(); throw new Error("Oturum gerekli"); }
+      if (!res.ok || j.ok === false) throw new Error(j.error || `HTTP ${res.status}`);
+      return j;
+    }
+
+    function showAuth() { document.getElementById("appLayout").classList.remove("active"); document.getElementById("authScreen").style.display = "grid"; }
+    function go(p) {
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.p === p));
+      document.querySelectorAll(".page").forEach((s) => s.classList.toggle("active", s.id === "page-" + p));
+      topTitle.textContent = PAGE_TITLES[p] || "HOSPION";
+      document.getElementById("sidebar").classList.remove("mobile-open");
+      if (p === "calendar") renderCal();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      try {
+        const j = await api("/api/auth/login", { method: "POST", body: JSON.stringify({ kullanici_adi: loginUser.value, sifre: loginPass.value }) });
+        STATE.csrf = j.csrf_token;
+        authErr.style.display = "none";
+        await loadOverview();
+      } catch (err) { authErr.textContent = err.message; authErr.style.display = "block"; }
+    }
+    async function handleLogout() { await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }); STATE.csrf = ""; showAuth(); }
+
+    async function loadOverview() {
+      const d = await api("/api/overview");
+      STATE.data = d;
+      STATE.csrf = d.csrf_token || STATE.csrf;
+      STATE.theme = d.ayarlar.tema || "healthtech";
+      applyTheme(d.active_theme);
+
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appLayout").classList.add("active");
+      document.querySelectorAll(".admin-only").forEach((el) => el.classList.toggle("hidden", !d.user.is_admin));
+      sideUser.textContent = d.user.ad_soyad;
+      sideRole.textContent = d.user.rol;
+      topDate.textContent = `${d.ayarlar.hastane_adi || "HOSPION"} • ${new Date().toLocaleDateString("tr-TR")}`;
+      unreadCount.textContent = d.ozet.okunmamis_bildirim;
+
+      setHospital.value = d.ayarlar.hastane_adi || "";
+      setSystem.value = d.ayarlar.sistem_adi || "";
+      setNotifShift.checked = d.ayarlar.bildirim_vardiya !== "0";
+      setNotifLeave.checked = d.ayarlar.bildirim_izin !== "0";
+      setNotifWa.checked = d.ayarlar.bildirim_whatsapp !== "0";
+
+      renderThemeGrid(d.themes);
+      renderDash(d); renderStaff(); renderDepts(d); renderShifts(d); renderLeaves(d); renderAtt(d); renderWhatsApp(d); renderLogs(d); renderNotifs(d); renderProfile(d); renderUsers(d);
+    }
+
+    function renderThemeGrid(themes) {
+      themeGrid.innerHTML = Object.entries(themes || {}).map(([key, t]) => `
+        <div class="theme-option ${STATE.theme === key ? "selected" : ""}" onclick="selectTheme('${key}')">
+          <div class="theme-swatches"><span style="background:${t.navy}"></span><span style="background:${t.teal}"></span><span style="background:${t.bg}"></span></div>
+          <div style="font-size:13px;font-weight:700;">${t.label}</div>
+        </div>
+      `).join("");
+    }
+    function selectTheme(key) {
+      STATE.theme = key;
+      applyTheme(STATE.data.themes[key]);
+      renderThemeGrid(STATE.data.themes);
+    }
+
+    function drawChart(id, type, labels, data, colors) {
+      if (STATE.charts[id]) STATE.charts[id].destroy();
+      STATE.charts[id] = new Chart(document.getElementById(id), { type, data: { labels, datasets: [{ data, backgroundColor: colors }] }, options: { plugins: { legend: { display: false } } } });
+    }
+    function renderDash(d) {
+      const o = d.ozet;
+      kpis.innerHTML = [["Toplam",o.toplam_personel],["Aktif",o.aktif_personel],["Görevli",o.bugunku_gorevli],["İzinli",o.izinli_personel],["Bugünkü Vardiya",o.bugunku_vardiya],["Bekleyen İzin",o.bekleyen_izin]].map(([l,v])=>`<div class="kpi-card"><div style="font-size:12px;color:var(--muted);font-weight:700;">${l}</div><div class="kpi-num">${v}</div></div>`).join("");
+      drawChart("cDept","bar",d.charts.dept_labels,d.charts.dept_counts,"#1E3A5F");
+      drawChart("cShift","doughnut",d.charts.shift_labels,d.charts.shift_counts,["#18B6A4","#1E3A5F","#142B4A","#6366f1","#38bdf8"]);
+      drawChart("cLeave","bar",d.charts.leave_labels,d.charts.leave_counts,"#d97706");
+      drawChart("cAtt","bar",d.charts.att_labels,d.charts.att_counts,"#0d9488");
+    }
+
+    function renderStaff() {
+      const d = STATE.data;
+      const opts = d.departmanlar.map((x)=>`<option value="${x.ad}">${x.ad}</option>`).join("");
+      stDept.innerHTML = opts; edStaffDept.innerHTML = opts;
+      stDeptFilter.innerHTML = `<option value="Tümü">Tüm Departmanlar</option>` + opts;
+      const sOpts = d.tum_personeller.map((p)=>`<option value="${p.id}" data-phone="${p.telefon||""}">${p.ad_soyad}</option>`).join("");
+      shStaff.innerHTML = sOpts; lvStaff.innerHTML = sOpts; attStaff.innerHTML = sOpts; waStaff.innerHTML = sOpts;
+      fillWaPhone();
+      const q = (stSearch.value || "").toLowerCase();
+      staffBody.innerHTML = d.tum_personeller.filter((p)=>(!q||p.ad_soyad.toLowerCase().includes(q)||p.sicil_no.toLowerCase().includes(q))&&(stDeptFilter.value==="Tümü"||p.departman_ad===stDeptFilter.value))
+        .map((p)=>`<tr><td><b>${p.ad_soyad}</b></td><td>${p.sicil_no}</td><td>${p.unvan}</td><td>${p.departman_ad||"-"}</td><td>${p.telefon||"-"}</td><td>${badge(p.uygunluk||"Müsait")}</td><td>${badge(p.aktif?"Aktif":"Pasif")}</td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sm" onclick="openEditStaff(${p.id})">Düzenle</button><button class="btn btn-sm" onclick="deactivateStaff(${p.id})">${p.aktif?"Pasifleştir":"Aktifleştir"}</button><button class="btn btn-danger btn-sm" onclick="deleteStaff(${p.id})">Sil</button></td></tr>`).join("");
+    }
+    function openEditStaff(id) {
+      const p = STATE.data.tum_personeller.find((x) => x.id === id);
+      if (!p) return;
+      edStaffId.value = p.id;
+      edStaffName.value = p.ad_soyad;
+      edStaffTitle.value = p.unvan;
+      edStaffDept.value = p.departman_ad || (STATE.data.departmanlar[0]?.ad || "");
+      edStaffPhone.value = p.telefon || "";
+      edStaffAvail.value = p.uygunluk || "Müsait";
+      openModal("editStaffModal");
+    }
+    function fillWaPhone() { const opt = waStaff.selectedOptions[0]; if (opt) waPhone.value = opt.dataset.phone || ""; }
+    function applyWaTemplate(kind) {
+      if (kind === "shift") waMsg.value = "Vardiya hatırlatması: Lütfen görev başlangıcından 15 dakika önce birimde hazır bulununuz.";
+      if (kind === "urgent") waMsg.value = "ACİL ÇAĞRI: Triyaj / müdahale alanında acil desteğiniz beklenmektedir.";
+      if (kind === "leave") waMsg.value = "İzin talebiniz sisteme işlenmiştir. Detayları panelden kontrol edebilirsiniz.";
+    }
+
+    function renderDepts(d) {
+      deptCards.innerHTML = d.birim_yogunluk.map((b) => `
+        <div class="card" style="margin:0;">
+          <b>${b.departman}</b>
+          <div style="font-size:12px;color:var(--muted);">${b.sorumlu_ad || "-"} • ${b.toplam}/${b.hedef_kadro}</div>
+          <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${badge(b.aktif ? "Aktif" : "Pasif")}
+            <button class="btn btn-danger btn-sm" onclick="deleteDept(${b.id})">Sil</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function renderShifts(d) {
+      shiftsBody.innerHTML = d.nobetler.map((n) => `
+        <tr>
+          <td><b>${n.ad_soyad}</b></td><td>${n.departman_ad}</td><td>${n.vardiya_tipi}</td>
+          <td>${n.baslangic_zamani}</td><td>${n.bitis_zamani}</td><td>${badge(n.durum)}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${d.user.is_admin ? `<button class="btn btn-sm" onclick="setShiftStatus(${n.id},'Tamamlandı')">Tamamla</button><button class="btn btn-danger btn-sm" onclick="deleteShift(${n.id})">Sil</button>` : "-"}
+          </td>
+        </tr>
+      `).join("");
+    }
+    function renderCal() {
+      const d = STATE.data, y = STATE.cal.getFullYear(), m = STATE.cal.getMonth();
+      calTitle.textContent = STATE.cal.toLocaleDateString("tr-TR",{month:"long",year:"numeric"});
+      const days = new Date(y, m + 1, 0).getDate();
+      let h = "";
+      for (let day = 1; day <= days; day++) {
+        const iso = `${y}-${String(m+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+        const ev = d.nobetler.filter((n)=>n.baslangic_zamani.startsWith(iso)).map((n)=>`<div class="cal-ev">${n.ad_soyad} (${n.vardiya_tipi})</div>`).join("");
+        h += `<div class="cal-cell"><b>${day}</b>${ev}</div>`;
+      }
+      calGrid.innerHTML = h;
+    }
+    function shiftMonth(x) { STATE.cal = new Date(STATE.cal.getFullYear(), STATE.cal.getMonth()+x, 1); renderCal(); }
+    function renderLeaves(d) {
+      leavesBody.innerHTML = d.izinler.map((i) => `
+        <tr>
+          <td><b>${i.ad_soyad}</b></td><td>${i.izin_turu}</td><td>${i.baslangic_tarihi} → ${i.bitis_tarihi}</td><td>${badge(i.durum)}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${d.user.is_admin && i.durum === "Beklemede" ? `<button class="btn btn-teal btn-sm" onclick="setLeave(${i.id},'Onaylandı')">Onayla</button><button class="btn btn-danger btn-sm" onclick="setLeave(${i.id},'Reddedildi')">Reddet</button>` : ""}
+            ${d.user.is_admin ? `<button class="btn btn-sm" onclick="deleteLeave(${i.id})">Sil</button>` : "-"}
+          </td>
+        </tr>
+      `).join("");
+    }
+    function renderAtt(d) {
+      attBody.innerHTML = d.puantajlar.map((p) => `
+        <tr>
+          <td><b>${p.ad_soyad}</b></td><td>${p.donem}</td><td>${badge(p.devam_durumu)}</td><td>${p.gerceklesen_saat}</td><td>${p.fazla_mesai_saat}</td>
+          <td>${d.user.is_admin ? `<button class="btn btn-danger btn-sm" onclick="deleteAttendance(${p.id})">Sil</button>` : "-"}</td>
+        </tr>
+      `).join("");
+    }
+    function renderWhatsApp(d) { waBody.innerHTML = (d.whatsapp_kayitlari||[]).map((w)=>`<tr><td>${w.olusturma_tarihi}</td><td><b>${w.ad_soyad}</b></td><td>${w.telefon||"-"}</td><td>${w.hasta_adi}</td><td>${w.wa_url?`<a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href="${w.wa_url}">WhatsApp'ta Aç</a>`:"-"}</td></tr>`).join(""); }
+    function renderLogs(d) { logsBody.innerHTML = d.loglar.map((l)=>`<tr><td>${l.olusturma_tarihi}</td><td>${l.kategori}</td><td>${l.aciklama}</td></tr>`).join(""); }
+    function renderNotifs(d) {
+      notifList.innerHTML = d.bildirimler.map((b) => `
+        <div style="padding:10px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div><b>${b.baslik}</b> — ${b.mesaj} <span style="font-size:11px;color:var(--muted);">(${b.olusturma_tarihi})</span></div>
+          <div style="display:flex;gap:6px;align-items:center;">${badge(b.okundu?"Okundu":"Yeni")}${d.user.is_admin?`<button class="btn btn-danger btn-sm" onclick="deleteNotif(${b.id})">Sil</button>`:""}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderProfile(d) {
+      const u = d.user;
+      const p = d.profil_personel || {};
+      const initials = (u.ad_soyad || "HP").split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+      profAvatar.textContent = initials;
+      profName.textContent = u.ad_soyad;
+      profMeta.textContent = `${p.unvan || "Personel"} • ${u.departman_ad || "-"} • Sicil: ${p.sicil_no || "-"}`;
+      profBadges.innerHTML = `${badge(u.rol)} ${p.uygunluk ? badge(p.uygunluk) : ""}`;
+      profKpis.innerHTML = [
+        ["Vardiyalarım", d.nobetler.length],
+        ["İzin Kayıtlarım", d.izinler.length],
+        ["Puantaj Kaydım", d.puantajlar.length],
+        ["Telefon", p.telefon || "Belirtilmemiş"],
+      ].map(([l, v]) => `<div class="kpi-card"><div style="font-size:12px;color:var(--muted);font-weight:700;">${l}</div><div style="font-size:18px;font-weight:800;color:var(--navy);margin-top:4px;">${v}</div></div>`).join("");
+
+      profFullName.value = u.ad_soyad || "";
+      profPhone.value = p.telefon || "";
+      profEmail.value = p.eposta || "";
+      profLoc.value = p.konum_bolge || "";
+
+      profShiftsBody.innerHTML = d.nobetler.slice(0, 8).map((n) => `<tr><td>${n.vardiya_tipi}</td><td>${n.baslangic_zamani}</td><td>${n.bitis_zamani}</td><td>${badge(n.durum)}</td></tr>`).join("") || `<tr><td colspan="4">Vardiya kaydı yok.</td></tr>`;
+      const hist = [
+        ...d.izinler.slice(0, 5).map((i) => `<tr><td>İzin: ${i.izin_turu}</td><td>${i.baslangic_tarihi} → ${i.bitis_tarihi}</td><td>${badge(i.durum)}</td></tr>`),
+        ...d.puantajlar.slice(0, 5).map((pu) => `<tr><td>Puantaj: ${pu.donem}</td><td>${pu.gerceklesen_saat} saat (+${pu.fazla_mesai_saat})</td><td>${badge(pu.devam_durumu)}</td></tr>`),
+      ];
+      profHistoryBody.innerHTML = hist.join("") || `<tr><td colspan="3">Geçmiş kayıt yok.</td></tr>`;
+    }
+
+    function renderUsers(d) {
+      const roles = ["Admin", "Staff", "Yönetici", "İK Uzmanı", "Birim Sorumlusu", "Personel"];
+      usersBody.innerHTML = d.kullanicilar.map((u) => {
+        const isSelf = u.id === d.user.id;
+        return `<tr>
+          <td><b>${u.kullanici_adi}</b></td>
+          <td>${u.ad_soyad}</td>
+          <td><select style="width:auto;padding:4px 8px;" onchange="changeUserRole(${u.id},this.value)">${roles.map((r)=>`<option ${u.rol===r?"selected":""}>${r}</option>`).join("")}</select></td>
+          <td>${u.son_giris || "-"}</td>
+          <td>${badge(u.aktif ? "Aktif" : "Pasif")}</td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${isSelf ? "-" : `<button class="btn btn-sm" onclick="toggleUser(${u.id})">${u.aktif ? "Pasifleştir" : "Aktifleştir"}</button><button class="btn btn-danger btn-sm" onclick="deleteUser(${u.id})">Sil</button>`}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    async function addStaff(e) { e.preventDefault(); await api("/api/personeller",{method:"POST",body:JSON.stringify({sicil_no:stCode.value,ad_soyad:stName.value,unvan:stTitle.value,departman_ad:stDept.value,telefon:stPhone.value})}); closeModal("staffModal"); toast("Personel eklendi"); loadOverview(); }
+    async function updateStaff(e) { e.preventDefault(); try{ await api(`/api/personeller/${edStaffId.value}/guncelle`,{method:"POST",body:JSON.stringify({ad_soyad:edStaffName.value,unvan:edStaffTitle.value,departman_ad:edStaffDept.value,telefon:edStaffPhone.value,uygunluk:edStaffAvail.value})}); closeModal("editStaffModal"); toast("Personel güncellendi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function deactivateStaff(id) { if(!confirm("Personel durumu değiştirilsin mi?"))return; await api(`/api/personeller/${id}/pasif`,{method:"POST"}); toast("Durum güncellendi"); await loadOverview(); }
+    async function deleteStaff(id) { if(!confirm("Bu personeli ve bağlı vardiya/izin/puantaj kayıtlarını kalıcı olarak silmek istiyor musunuz?"))return; try{ await api(`/api/personeller/${id}`,{method:"DELETE"}); toast("Personel silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function addDept(e) { e.preventDefault(); await api("/api/departmanlar",{method:"POST",body:JSON.stringify({ad:dpName.value,sorumlu_ad:dpLead.value,hedef_kadro:dpTarget.value})}); closeModal("deptModal"); toast("Eklendi"); await loadOverview(); }
+    async function deleteDept(id) { if(!confirm("Bu departmanı silmek istiyor musunuz? Bağlı personeller departmansız kalacaktır."))return; try{ await api(`/api/departmanlar/${id}`,{method:"DELETE"}); toast("Departman silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function addShift(e) { e.preventDefault(); try{ await api("/api/nobetler",{method:"POST",body:JSON.stringify({personel_id:shStaff.value,vardiya_tipi:shType.value,baslangic_zamani:shStart.value.replace("T"," "),bitis_zamani:shEnd.value.replace("T"," ")})}); closeModal("shiftModal"); toast("Vardiya eklendi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function setShiftStatus(id, durum) { try{ await api(`/api/nobetler/${id}/durum`,{method:"POST",body:JSON.stringify({durum})}); toast("Vardiya güncellendi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function deleteShift(id) { if(!confirm("Vardiya silinsin mi?"))return; try{ await api(`/api/nobetler/${id}`,{method:"DELETE"}); toast("Vardiya silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function addLeave(e) { e.preventDefault(); await api("/api/izinler",{method:"POST",body:JSON.stringify({personel_id:lvStaff.value,izin_turu:lvType.value,baslangic_tarihi:lvStart.value,bitis_tarihi:lvEnd.value})}); closeModal("leaveModal"); toast("Talep gönderildi"); await loadOverview(); }
+    async function setLeave(id, durum) { const g = durum==="Reddedildi"?prompt("Red gerekçesi:")||"":""; await api(`/api/izinler/${id}/durum`,{method:"POST",body:JSON.stringify({durum,red_gerekcesi:g})}); await loadOverview(); }
+    async function deleteLeave(id) { if(!confirm("İzin kaydı silinsin mi?"))return; try{ await api(`/api/izinler/${id}`,{method:"DELETE"}); toast("İzin kaydı silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function saveAttendance(e) { e.preventDefault(); await api("/api/puantaj",{method:"POST",body:JSON.stringify({personel_id:attStaff.value,donem:attPeriod.value,devam_durumu:attStatus.value,gerceklesen_saat:attActual.value})}); toast("Puantaj kaydedildi"); await loadOverview(); }
+    async function deleteAttendance(id) { if(!confirm("Bu puantaj kaydını silmek istiyor musunuz?"))return; try{ await api(`/api/puantaj/${id}`,{method:"DELETE"}); toast("Puantaj kaydı silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function sendWhatsApp(e) {
+      e.preventDefault();
+      try {
+        const j = await api("/api/whatsapp/gonder",{method:"POST",body:JSON.stringify({personel_id:waStaff.value,telefon:waPhone.value,hasta_adi:waPatient.value,gelis_zamani:waTime.value.replace("T"," "),mesaj:waMsg.value})});
+        waLastLink.innerHTML = `<a class="btn btn-wa" target="_blank" rel="noopener" href="${j.wa_url}">WhatsApp'ta Aç (${j.telefon || "numara girilmedi"})</a>`;
+        window.open(j.wa_url, "_blank", "noopener");
+        toast("WhatsApp bağlantısı hazırlandı");
+        await loadOverview();
+      } catch (err) { toast(err.message); }
+    }
+    async function addAnnouncement(e) { e.preventDefault(); await api("/api/bildirimler/duyuru",{method:"POST",body:JSON.stringify({baslik:annTitle.value,hedef_rol:annRole.value,mesaj:annMsg.value})}); annTitle.value=""; annMsg.value=""; toast("Duyuru yayınlandı"); await loadOverview(); }
+    async function deleteNotif(id) { try{ await api(`/api/bildirimler/${id}`,{method:"DELETE"}); toast("Bildirim silindi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function markRead() { await api("/api/bildirimler/oku",{method:"POST"}); await loadOverview(); }
+    async function saveProfile(e) {
+      e.preventDefault();
+      try {
+        await api("/api/profil", { method: "POST", body: JSON.stringify({ ad_soyad: profFullName.value, telefon: profPhone.value, eposta: profEmail.value, konum_bolge: profLoc.value }) });
+        toast("Profil güncellendi");
+        await loadOverview();
+      } catch (err) { toast(err.message); }
+    }
+    async function changePassword(e) { e.preventDefault(); try{ await api("/api/auth/password",{method:"POST",body:JSON.stringify({eski_sifre:oldPw.value,yeni_sifre:newPw.value})}); toast("Şifre güncellendi"); e.target.reset(); }catch(err){toast(err.message);} }
+    async function addUser(e) { e.preventDefault(); await api("/api/kullanicilar",{method:"POST",body:JSON.stringify({kullanici_adi:usUser.value,sifre:usPass.value,ad_soyad:usName.value,rol:usRole.value})}); closeModal("userModal"); await loadOverview(); }
+    async function changeUserRole(id, rol) { try{ await api(`/api/kullanicilar/${id}/rol`,{method:"POST",body:JSON.stringify({rol})}); toast("Rol güncellendi"); await loadOverview(); }catch(err){toast(err.message);} }
+    async function toggleUser(id) {
+      try { await api(`/api/kullanicilar/${id}/toggle`, { method: "POST" }); toast("Kullanıcı durumu güncellendi"); await loadOverview(); } catch (err) { toast(err.message); }
+    }
+    async function deleteUser(id) {
+      if (!confirm("Bu kullanıcı hesabını kalıcı olarak silmek istiyor musunuz?")) return;
+      try { await api(`/api/kullanicilar/${id}`, { method: "DELETE" }); toast("Kullanıcı silindi"); await loadOverview(); } catch (err) { toast(err.message); }
+    }
+    async function saveSettings(e) {
+      e.preventDefault();
+      await api("/api/ayarlar",{method:"POST",body:JSON.stringify({
+        hastane_adi:setHospital.value,sistem_adi:setSystem.value,tema:STATE.theme,
+        bildirim_vardiya:setNotifShift.checked?"1":"0",bildirim_izin:setNotifLeave.checked?"1":"0",bildirim_whatsapp:setNotifWa.checked?"1":"0"
+      })});
+      toast("Ayarlar ve tema kaydedildi");
+      await loadOverview();
+    }
+
+    loadOverview().catch(() => showAuth());
+  </script>
+</body>
+</html>
